@@ -29,10 +29,14 @@ jobs:
           sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq 'select(.conclusion=="success" and .head_branch=="main" and .event=="push" and .path==".github/workflows/android.yml")|.head_sha')
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
           gh run download "$run" -n Recall-preview -D package
-          apk="Recall-$version.apk"
-          cp package/Recall-preview.apk "$apk"
-          echo "$digest  $apk" > "$apk.sha256"
-          sha256sum -c "$apk.sha256"
-          grep -F "package: name='recall.app'" package/badging.txt | grep -F "versionName='$version'"
+          python3 scripts/recall_release.py publish package/Recall-preview.apk "$sha"
+          apk=recall-universal.apk
+          tools=$(find "$ANDROID_SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk" > cert.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $(jq -r .signingCertSha256 recall-update.json)" cert.txt
+          "$tools/aapt" dump badging "$apk" > package.txt
+          code=$(jq -r .versionCode recall-update.json)
+          grep -F "package: name='recall.app' versionCode='$code' versionName='$version'" package.txt
+          if grep -q '^application-debuggable' package.txt; then exit 1; fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --jq .object.sha)" = "$sha"
-          gh release create "v$version" --verify-tag --prerelease --title "Recall $version · Android preview" --notes-file .github/preview.md "$apk" "$apk.sha256"
+          gh release create "v$version" --verify-tag --prerelease --title "Recall $version · Android preview" --notes-file .github/preview.md "$apk" "$apk.sha256" recall-update.json

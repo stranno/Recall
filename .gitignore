@@ -53,3 +53,12 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local release material
+*.p12
+*.jks
+*.keystore
+*.idsig
+/dist/
+/recall-universal.apk*
+/recall-update.json
