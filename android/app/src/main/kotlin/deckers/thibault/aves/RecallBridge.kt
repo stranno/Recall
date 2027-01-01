@@ -13,6 +13,8 @@ import java.util.concurrent.Executors
 
 class RecallBridge(private val activity: Activity) : MethodChannel.MethodCallHandler {
     val updater = RecallUpdater(activity)
+    private val previews = Executors.newFixedThreadPool(2)
+    private val revision = java.util.concurrent.atomic.AtomicLong()
     private val worker = Executors.newSingleThreadExecutor()
     private val app = activity.applicationContext
     private val prefs = app.getSharedPreferences("session", Activity.MODE_PRIVATE)
@@ -31,6 +33,8 @@ class RecallBridge(private val activity: Activity) : MethodChannel.MethodCallHan
 
     fun close() {
         updater.close()
+        revision.incrementAndGet()
+        previews.shutdownNow()
         worker.shutdownNow()
     }
 
@@ -73,7 +77,8 @@ class RecallBridge(private val activity: Activity) : MethodChannel.MethodCallHan
             result.success(null)
             return
         }
-        worker.execute {
+        val executor = if (call.method == "thumbnail") previews else worker
+        executor.execute {
             val value = runCatching { execute(call) }
             activity.runOnUiThread {
                 value.fold({ result.success(it) }, {
@@ -110,6 +115,9 @@ class RecallBridge(private val activity: Activity) : MethodChannel.MethodCallHan
             "logout" -> Telegram.authorize(if (Telegram.isReady()) TdApi.LogOut() else TdApi.Close())
             else -> {
                 check(account != 0L && Telegram.isReady() && call.argument<Number>("account")?.toLong() == account)
+                val generation = revision.get()
+                val limitKey = "thumb-limit-$account"
+                val limit = prefs.getInt(limitKey,128)
                 val sources = prefs.getStringSet(key, emptySet())!!.toSet()
                 fun selectedScope(): String {
                     val scope = call.argument<String>("scope")!!
@@ -118,14 +126,36 @@ class RecallBridge(private val activity: Activity) : MethodChannel.MethodCallHan
                 }
                 val data = when(call.method) {
                     "inventory" -> catalog.summary(account,sources)
-                    "scanPage" -> catalog.page(account,selectedScope(),call.argument<Boolean>("restart")==true)
+                    "scanPage" -> catalog.page(account,selectedScope(),call.argument<Boolean>("restart")==true,call.argument<Boolean>("incremental")==true)
                     "records" -> catalog.list(account,selectedScope(),call.argument<Int>("offset") ?: 0)
-                    "clearIndex" -> catalog.prune(account,emptySet()).let { true }
+                    "grid" -> catalog.list(account,selectedScope(),call.argument<Int>("offset") ?: 0,true)
+                    "thumbnail" -> {
+                        val scope = selectedScope()
+                        val bytes = catalog.thumbnail(account,scope,call.argument<Number>("msg")!!.toLong(),limit) {
+                            generation == revision.get() && Telegram.accountId == account && Telegram.isReady()
+                        }
+                        check(generation == revision.get())
+                        bytes
+                    }
+                    "storage" -> mapOf("rows" to catalog.storage(account,sources),"limit" to limit)
+                    "limit" -> {
+                        val mb = call.argument<Int>("mb")!!
+                        require(mb in setOf(32,128,256,512))
+                        revision.incrementAndGet()
+                        catalog.trim(account,mb)
+                        prefs.edit().putInt(limitKey,mb).commit()
+                    }
+                    "clearCache", "clearIndex" -> {
+                        revision.incrementAndGet()
+                        if (call.method == "clearIndex") catalog.clear(account,sources,null,"index")
+                        else catalog.clear(account,sources,call.argument<String>("scope")!!,call.argument<String>("kind")!!)
+                        true
+                    }
                     "selected" -> prefs.getStringSet(key, emptySet())!!.toList()
                     "save" -> {
                         val selection = call.argument<List<String>>("items")!!.toSet()
                         check(prefs.edit().putStringSet(key, selection).commit())
-                        catalog.prune(account, selection)
+                        revision.incrementAndGet()
                         true
                     }
                     "topics" -> Telegram.topics(call.argument<Number>("chat")!!.toLong())

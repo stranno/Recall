@@ -106,4 +106,55 @@ void main() {
     expect(find.text('Trip.jpg'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('Only active Telegram scopes reach the grid and thumbnail loader', (tester) async {
+    var selected = true;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'status') return {'account': 45, 'state': 'ready'};
+      if (call.method == 'inventory') return selected ? [{'scope':'12/0','title':'Trips'}] : [];
+      expect(selected, isTrue);
+      expect(call.arguments['scope'], '12/0');
+      if (call.method == 'grid') return [
+        {'msg':1,'kind':'photos','date':100},
+        {'msg':2,'kind':'videos','date':110},
+      ];
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(const MaterialApp(home: RecallGallery()));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.cloud_outlined), findsNWidgets(2));
+    await tester.tap(find.text('Photos'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.cloud_outlined), findsOneWidget);
+    selected = false;
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.cloud_outlined), findsNothing);
+    expect(find.text('Trips'), findsNothing);
+  });
+
+  testWidgets('Thumbnail clearing targets only the chosen scope and cache', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    Map? cleared;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'inventory') return [{'scope':'12/0','title':'Trips'}];
+      if (call.method == 'storage') return {'limit':128, 'rows':[
+        {'scope':'12/0','thumbs':2048,'index':192},
+        {'scope':'','thumbs':512,'index':256},
+      ]};
+      if (call.method == 'clearCache') cleared = call.arguments as Map;
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(const MaterialApp(home: RecallStorage(45)));
+    await tester.pumpAndSettle();
+    expect(find.text('2.0 KiB'), findsOneWidget);
+    expect(find.text('Removed sources'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.delete_outline).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+    expect(cleared, {'account':45,'scope':'12/0','kind':'thumbs'});
+  });
 }

@@ -8,7 +8,7 @@
 | 0.0.2 | Isolated TDLib session | Authenticate, reconnect, select a private source and sign out without touching Relay or Replay. |
 | 0.0.3 | Settings and sign-in hotfix | Open all three settings rows, verify phone and QR entry points, and update over 0.0.2. |
 | 0.0.4 | Remote index and RecallCatalogV1 reader | Validate source, sender, size, hash and live message identity. Reimport a batch without duplicates. |
-| 0.0.5 | Remote grid | Browse thumbnail packs with bounded cache and cancel stale work. |
+| 0.0.5 | Remote grid | Browse Telegram previews, hide removed sources and clear caches independently. |
 | 0.0.6 | Original photos | Open a remote GPano sphere with capture date and projection intact. |
 | 0.0.7 | Video | Seek across remote ranges and confirmed split boundaries. |
 | 0.0.8 | Uploads | Send original documents and persist confirmed receipts before publishing metadata. |

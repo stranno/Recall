@@ -11,6 +11,11 @@ import 'package:aves/widgets/settings/settings_definition.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'package:aves/model/entry/entry.dart';
+import 'package:aves/model/entry/extensions/images.dart';
+
+part 'recall_gallery.dart';
+
 const _bridge = MethodChannel('recall.app/settings');
 String _label(BuildContext c, String en, String es) => Localizations.localeOf(c).languageCode == 'es' ? es : en;
 
@@ -166,6 +171,12 @@ class _TelegramState extends State<_TelegramPage> {
           ListTile(title: Text(t('Groups, channels and topics', 'Grupos, canales y temas')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _Sources(state['account'] as int)))),
+          ListTile(title: Text(t('Telegram gallery', 'Galería de Telegram')),
+            leading: const Icon(Icons.cloud_outlined),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RecallGallery()))),
+          ListTile(title: Text(t('Cache management', 'Gestión de cachés')),
+            leading: const Icon(Icons.storage),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RecallStorage(state['account'] as int)))),
           ListTile(
             title: Text(t('Remote catalog', 'Catálogo remoto')),
             subtitle: Text(t('Scan selected sources', 'Analizar las fuentes seleccionadas')),
@@ -268,6 +279,8 @@ class _SourceState extends State<_Sources> {
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: TextField(
         enabled: !busy, decoration: InputDecoration(labelText: t('Search chats by name', 'Buscar chats por nombre')),
         onSubmitted: (s) { query = s; load(); })),
+      Text(t('Removed sources stay hidden. Manage saved data in Cache management.',
+        'Las fuentes retiradas se ocultan. Puedes borrar sus datos en Gestión de cachés.')),
       SwitchListTile(title: Text(t('Archive', 'Archivados')), value: archive,
         onChanged: busy || query.isNotEmpty ? null : (v) { archive = v; load(); }),
       if (busy) const LinearProgressIndicator(),
@@ -384,7 +397,7 @@ class _CatalogState extends State<_Catalog> {
     }
   }
 
-  Future<void> scan(Map source, {bool restart = false}) async {
+  Future<void> scan(Map source, {bool restart = false, bool incremental = false}) async {
     if (busy) return;
     setState(() {
       error = null;
@@ -395,7 +408,7 @@ class _CatalogState extends State<_Catalog> {
     String? failure;
     try {
       while (mounted && !stop) {
-        final page = await _bridge.invokeMapMethod('scanPage', {...args, 'scope': scanning, 'restart': restart});
+        final page = await _bridge.invokeMapMethod('scanPage', {...args, 'scope': scanning, 'restart': restart, 'incremental': incremental});
         if (!mounted) return;
         restart = false;
         setState(() => checked = page!['checked'] as int);
@@ -445,6 +458,8 @@ class _CatalogState extends State<_Catalog> {
           else ...[
             TextButton(onPressed: busy ? null : () => scan(source),
               child: Text(paused ? t('Resume', 'Reanudar') : t('Scan', 'Analizar'))),
+            if (synced > 0 && !paused) TextButton(onPressed: busy ? null : () => scan(source, incremental: true),
+              child: Text(t('Update', 'Actualizar'))),
             if (paused) TextButton(onPressed: busy ? null : () => scan(source, restart: true), child: Text(t('Restart', 'Reiniciar'))),
             if (synced > 0) TextButton(onPressed: busy ? null : () => load(source: source), child: Text(t('Browse', 'Explorar'))),
           ],

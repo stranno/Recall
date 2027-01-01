@@ -1,6 +1,6 @@
 # RecallCatalogV1 · capture date pilot
 
-Recall 0.0.4 scans one selected Telegram source at a time on request. The scanner handles ordinary photos, video messages and image or video documents. Original downloads and previews are outside this milestone. Media without compatible metadata remains browsable by message date. Data is kept in an Android no-backup database per account. Deselecting and saving removes those source rows. Clear the catalog before signing out if you want to remove all indexed names.
+Recall 0.0.5 scans one selected Telegram source at a time on request. The scanner handles ordinary photos, video messages and image or video documents. Only previews are downloaded for the grid. Media without compatible metadata remains browsable by message date. Data is kept in an Android no-backup database per account. Deselecting and saving excludes the source from every catalog and preview query. Its private rows remain available for reuse. Update scans down to the highest indexed message ID. Use a full scan to reconcile deletions. Clear thumbnails to refresh replaced previews. Clear the catalog before signing out if you want to remove all indexed names.
 
 Each fresh scan starts from the newest message. A pause preserves the next cursor and staged rows. Resume continues from that cursor, so messages arriving during a scan may require another scan. Completion replaces the previous snapshot atomically. A fresh scan reads history again. Large histories can take time.
 

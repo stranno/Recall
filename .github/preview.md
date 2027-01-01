@@ -1,7 +1,7 @@
-Recall 0.0.4 uses the same compact circular settings icon as the other Aves sections, with a turquoise accent.
+Open **Telegram** in the drawer to browse indexed previews by month, source and media type. Enable **Include local** to compare with local media. Tap a thumbnail to zoom the preview. Messages without previews show a placeholder. Original viewing and streaming are pending.
 
-In **Settings → Recall → Telegram → Remote catalog**, scan one previously saved group, channel or topic. Pause and resume, browse an indexed list with photo and video counts, or clear the local index. Each new scan reads the selected history again. Originals remain on Telegram. Only eligible small RecallCatalogV1 documents from your own user account are downloaded to supply optional capture dates. Enricher support is pending.
+Use **Settings → Recall → Telegram → Remote catalog** to update new messages or run a full scan for deletions. Removing a source hides its records immediately after saving. Add it back to reuse its index and available thumbnails.
 
-This is a metadata list. Remote thumbnails, full-size viewing, uploads and automatic backup are planned. Test with a small private topic first.
+**Cache management** shows thumbnail bytes and estimated index sizes. Clear either cache independently for a source or for all removed sources together. The shared thumbnail limit defaults to 128 MiB per account. TDLib storage is separate.
 
-Use the preview channel in Recall or install **recall-universal.apk** over the signed 0.0.3 release.
+Install over signed 0.0.4 or use the preview update channel.
