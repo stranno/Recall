@@ -163,11 +163,15 @@ class _TelegramState extends State<_TelegramPage> {
         ],
         if (step == 'ready') ...[
           Text(state['online'] == true ? t('Connected', 'Conectado') : t('Reconnecting…', 'Reconectando…')),
-          Text(t('Choose sources for future indexing. This version only saves your selection.',
-              'Elige fuentes para la futura indexación. Esta versión solo guarda la selección.')),
           ListTile(title: Text(t('Groups, channels and topics', 'Grupos, canales y temas')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _Sources(state['account'] as int)))),
+          ListTile(
+            title: Text(t('Remote catalog', 'Catálogo remoto')),
+            subtitle: Text(t('Scan selected sources', 'Analizar las fuentes seleccionadas')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _Catalog(state['account'] as int))),
+          ),
         ],
         if (step == 'unsupported') Text(t('Register in the official Telegram app first.', 'Regístrate primero en la aplicación oficial de Telegram.')),
         if (busy || step == 'wait') const LinearProgressIndicator(),
@@ -334,5 +338,167 @@ class _DiagnosticsTile extends SettingsTile {
         ],
       ));
     },
+  );
+}
+
+class _Catalog extends StatefulWidget {
+  final int account;
+  const _Catalog(this.account);
+
+  @override
+  State<_Catalog> createState() => _CatalogState();
+}
+
+class _CatalogState extends State<_Catalog> {
+  List<Map> sources = [];
+  List<Map> records = [];
+  Map? current;
+  bool loading = false, stop = false;
+  String? scanning, error;
+  int checked = 0, offset = 0;
+  bool get busy => loading || scanning != null;
+  String t(String en, String es) => _label(context, en, es);
+  Map<String, dynamic> get args => {'account': widget.account};
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load({Map? source, int start = 0, bool clear = false}) async {
+    setState(() { loading = true; error = null; });
+    try {
+      if (clear) await _bridge.invokeMethod<bool>('clearIndex', args);
+      if (source == null) {
+        sources = await _bridge.invokeListMethod<Map>('inventory', args) ?? [];
+      } else {
+        records = await _bridge.invokeListMethod<Map>('records', {...args, 'scope': source['scope'], 'offset': start}) ?? [];
+      }
+      current = source;
+      offset = start;
+    } on PlatformException catch (e) {
+      error = e.message;
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> scan(Map source, {bool restart = false}) async {
+    if (busy) return;
+    setState(() {
+      error = null;
+      scanning = source['scope'] as String;
+      stop = false;
+      checked = restart ? 0 : (source['checked'] as int? ?? 0);
+    });
+    String? failure;
+    try {
+      while (mounted && !stop) {
+        final page = await _bridge.invokeMapMethod('scanPage', {...args, 'scope': scanning, 'restart': restart});
+        if (!mounted) return;
+        restart = false;
+        setState(() => checked = page!['checked'] as int);
+        if (page!['done'] == true) break;
+      }
+    } on PlatformException catch (e) {
+      failure = e.message;
+    } finally {
+      if (mounted) {
+        await load();
+        if (mounted) setState(() { scanning = null; error ??= failure; });
+      }
+    }
+  }
+
+  Future<void> confirmClear() async {
+    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: Text(t('Clear local catalog?', '¿Vaciar el catálogo local?')),
+      content: Text(t('This clears the index and paused scans for this account. Telegram files stay untouched.',
+        'Se borrarán el índice y los análisis pausados de esta cuenta. Se conservarán los archivos de Telegram.')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('Cancel', 'Cancelar'))),
+        TextButton(onPressed: () => Navigator.pop(context, true), child: Text(t('Clear', 'Vaciar'))),
+      ],
+    ));
+    if (mounted && confirmed == true) await load(clear: true);
+  }
+
+  String date(int millis) {
+    final d = DateTime.fromMillisecondsSinceEpoch(millis);
+    return MaterialLocalizations.of(context).formatMediumDate(d);
+  }
+
+  Widget sourceTile(Map source) {
+    final paused = source['paused'] == true;
+    final active = scanning == source['scope'];
+    final synced = source['synced'] as int? ?? 0;
+    final photos = source['photos'] ?? 0, videos = source['videos'] ?? 0;
+    return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(source['title'] as String, style: Theme.of(context).textTheme.titleMedium),
+        if (synced > 0) Text("$photos ${t('photos', 'fotos')} · $videos ${t('videos', 'vídeos')} · ${date(synced)}"),
+        if (active || paused) Text("${active ? checked : source['checked']} ${t('messages checked', 'mensajes revisados')}"),
+        Wrap(spacing: 8, children: [
+          if (active)
+            TextButton(onPressed: stop ? null : () => setState(() => stop = true), child: Text(t('Pause', 'Pausar')))
+          else ...[
+            TextButton(onPressed: busy ? null : () => scan(source),
+              child: Text(paused ? t('Resume', 'Reanudar') : t('Scan', 'Analizar'))),
+            if (paused) TextButton(onPressed: busy ? null : () => scan(source, restart: true), child: Text(t('Restart', 'Reiniciar'))),
+            if (synced > 0) TextButton(onPressed: busy ? null : () => load(source: source), child: Text(t('Browse', 'Explorar'))),
+          ],
+        ]),
+      ],
+    )));
+  }
+
+  Widget recordTile(Map row) {
+    final video = row['kind'] == 'videos';
+    final capture = row['captured'] as int;
+    final name = row['name'] as String;
+    final bytes = row['bytes'] as int;
+    return ListTile(
+      leading: Icon(video ? Icons.movie_outlined : Icons.image_outlined),
+      title: Text(name.isEmpty ? t('Photo', 'Foto') : name, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text([
+        capture > 0 ? t('Captured', 'Captura') : t('Sent', 'Envío'),
+        date((capture > 0 ? capture : row['sent'] as int) * 1000),
+        if (row['width'] != 0) "${row['width']} × ${row['height']}",
+        if (bytes > 0) '${(bytes / 1048576).toStringAsFixed(2)} MiB',
+      ].join(' · ')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(current?['title'] as String? ?? t('Remote catalog', 'Catálogo remoto')),
+      leading: current == null ? null : BackButton(onPressed: () => load()),
+      actions: [
+        if (current == null && sources.isNotEmpty)
+          IconButton(onPressed: busy ? null : confirmClear, tooltip: t('Clear local index', 'Vaciar índice local'), icon: const Icon(Icons.delete_outline)),
+      ],
+    ),
+    body: SafeArea(child: Column(children: [
+      if (busy) const LinearProgressIndicator(),
+      if (error != null) TextButton(onPressed: busy ? null : () => load(), child: Text("$error · ${t('Reload', 'Recargar')}")),
+      Expanded(child: ListView(padding: const EdgeInsets.all(12), children: [
+        if (current == null) ...[
+          Text(t('Scan one source at a time. Recall reads message details and your own RecallCatalogV1 files. Originals stay in Telegram.',
+            'Analiza una fuente cada vez. Recall lee los datos de los mensajes y tus archivos RecallCatalogV1. Los originales se quedan en Telegram.')),
+          if (!busy && sources.isEmpty) Text(t('Select and save a group, channel or topic first.', 'Selecciona y guarda antes un grupo, canal o tema.')),
+          for (final source in sources) sourceTile(source),
+        ] else ...[
+          if (!busy && records.isEmpty) Text(t('No more items', 'No hay más elementos')),
+          for (final row in records) recordTile(row),
+        ],
+      ])),
+      if (current != null) Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+        IconButton(icon: const Icon(Icons.chevron_left), onPressed: busy || offset == 0 ? null : () => load(source: current, start: offset - 50)),
+        Text('${1 + offset ~/ 50}'),
+        IconButton(icon: const Icon(Icons.chevron_right), onPressed: busy || records.length < 50 ? null : () => load(source: current, start: offset + 50)),
+      ]),
+    ])),
   );
 }

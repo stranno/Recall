@@ -16,6 +16,7 @@ class RecallBridge(private val activity: Activity) : MethodChannel.MethodCallHan
     private val worker = Executors.newSingleThreadExecutor()
     private val app = activity.applicationContext
     private val prefs = app.getSharedPreferences("session", Activity.MODE_PRIVATE)
+    private val catalog = RecallCatalog(app)
     private var lastLink = ""
     private var image: ByteArray? = null
 
@@ -109,9 +110,24 @@ class RecallBridge(private val activity: Activity) : MethodChannel.MethodCallHan
             "logout" -> Telegram.authorize(if (Telegram.isReady()) TdApi.LogOut() else TdApi.Close())
             else -> {
                 check(account != 0L && Telegram.isReady() && call.argument<Number>("account")?.toLong() == account)
+                val sources = prefs.getStringSet(key, emptySet())!!.toSet()
+                fun selectedScope(): String {
+                    val scope = call.argument<String>("scope")!!
+                    require(scope in sources)
+                    return scope
+                }
                 val data = when(call.method) {
+                    "inventory" -> catalog.summary(account,sources)
+                    "scanPage" -> catalog.page(account,selectedScope(),call.argument<Boolean>("restart")==true)
+                    "records" -> catalog.list(account,selectedScope(),call.argument<Int>("offset") ?: 0)
+                    "clearIndex" -> catalog.prune(account,emptySet()).let { true }
                     "selected" -> prefs.getStringSet(key, emptySet())!!.toList()
-                    "save" -> prefs.edit().putStringSet(key, call.argument<List<String>>("items")!!.toSet()).commit()
+                    "save" -> {
+                        val selection = call.argument<List<String>>("items")!!.toSet()
+                        check(prefs.edit().putStringSet(key, selection).commit())
+                        catalog.prune(account, selection)
+                        true
+                    }
                     "topics" -> Telegram.topics(call.argument<Number>("chat")!!.toLong())
                     "chats" -> {
                         val chats = if (text.isBlank()) Telegram.chats(150, call.argument<Boolean>("archive")==true)
