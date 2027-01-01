@@ -2,6 +2,7 @@ name: Recall Android
 on:
   push:
     branches: [main]
+    paths-ignore: [".github/preview.*", ".github/workflows/preview.yml"]
   pull_request:
   workflow_dispatch:
 permissions:

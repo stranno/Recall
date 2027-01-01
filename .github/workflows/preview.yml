@@ -1,0 +1,36 @@
+name: Publish verified preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/preview.json']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'stranno/Recall'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the selected main build and publish its exact APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(jq -r .run .github/preview.json)
+          version=$(jq -r .version .github/preview.json)
+          digest=$(jq -r .sha256 .github/preview.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$run" =~ ^[0-9]+$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq 'select(.conclusion=="success" and .head_branch=="main" and .event=="push" and .path==".github/workflows/android.yml")|.head_sha')
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          gh run download "$run" -n Recall-preview -D package
+          apk="Recall-$version.apk"
+          cp package/Recall-preview.apk "$apk"
+          echo "$digest  $apk" > "$apk.sha256"
+          sha256sum -c "$apk.sha256"
+          grep -F "package: name='recall.app'" package/badging.txt | grep -F "versionName='$version'"
+          gh release create "v$version" --target "$sha" --prerelease --title "Recall $version · Android preview" --notes-file .github/preview.md "$apk" "$apk.sha256"
