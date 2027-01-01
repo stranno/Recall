@@ -33,7 +33,10 @@ jobs:
           apk=recall-universal.apk
           tools=$(find "$ANDROID_SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           "$tools/apksigner" verify --print-certs "$apk" > cert.txt
-          grep -Fx "Signer #1 certificate SHA-256 digest: $(jq -r .signingCertSha256 recall-update.json)" cert.txt
+          cat cert.txt
+          expected=$(jq -r .signingCertSha256 recall-update.json)
+          actual=$(awk '/certificate SHA-256 digest:/ {print tolower($NF)}' cert.txt | sort -u)
+          test "$actual" = "$expected"
           "$tools/aapt" dump badging "$apk" > package.txt
           code=$(jq -r .versionCode recall-update.json)
           grep -F "package: name='recall.app' versionCode='$code' versionName='$version'" package.txt
