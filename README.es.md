@@ -12,7 +12,7 @@
   &nbsp; · &nbsp; <a href="https://github.com/stranno/Recall/issues">Comunicar un problema</a>
 </p>
 
-## 0.0.3 · Telegram y actualizaciones
+## 0.0.4 · Telegram y actualizaciones
 
 **Instala la APK firmada `recall-universal.apk` desde [Releases](https://github.com/stranno/Recall/releases).** Requiere Android 8 o posterior. Exporta el contenido de la caja fuerte antes de desinstalar la 0.0.1. Su firma temporal impide actualizarla directamente. Los artefactos de Actions utilizan claves de prueba.
 
@@ -20,7 +20,7 @@
 - **Ajustes → Recall → Telegram** abre directamente el acceso por teléfono y QR en las compilaciones con credenciales de aplicación. Si solo tienes un dispositivo, usa tu número. Para usar el QR, escanéalo desde Telegram en otro dispositivo con sesión iniciada, en Ajustes → Dispositivos. Las compilaciones sin credenciales solicitan primero un [API ID y API hash](https://my.telegram.org/apps). Completa la verificación y selecciona grupos, canales o temas. Pulsa Guardar. Este cliente independiente obtiene una sesión completa de Telegram. Es recomendable probar con una cuenta secundaria.
 - **Diagnóstico local** mide el tiempo de renderizado durante 30 segundos. Desplázate por la galería y vuelve al panel para ver los resultados y cuántos elementos quedan por catalogar.
 
-La galería local, los vídeos y las fotos esféricas funcionan sin Telegram ni Enricher. La navegación remota, los catálogos y las copias automáticas llegarán más adelante. Consulta la [privacidad](assets/terms.md), la [compilación](docs/BUILD.md) y la [hoja de ruta](docs/ROADMAP.md).
+La galería local, los vídeos y las fotos esféricas funcionan sin Telegram ni Enricher. Entra en **Ajustes → Recall → Telegram → Catálogo remoto** para analizar una fuente guardada. Puedes pausar y reanudar el análisis y explorar la lista de archivos al terminar. Los documentos [RecallCatalogV1](docs/RECALL-CATALOG.md) de tu propia cuenta pueden aportar fechas de captura. Quedan pendientes las miniaturas, la reproducción remota y la copia automática. Consulta la [privacidad](assets/terms.md), la [compilación](docs/BUILD.md) y la [hoja de ruta](docs/ROADMAP.md).
 
 ## Créditos
 
