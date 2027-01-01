@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths: ['.github/preview.json']
+    # Publish only when the reviewed selection changes or a maintainer dispatches.
   workflow_dispatch:
 permissions:
   actions: read
@@ -33,4 +34,5 @@ jobs:
           echo "$digest  $apk" > "$apk.sha256"
           sha256sum -c "$apk.sha256"
           grep -F "package: name='recall.app'" package/badging.txt | grep -F "versionName='$version'"
-          gh release create "v$version" --target "$sha" --prerelease --title "Recall $version · Android preview" --notes-file .github/preview.md "$apk" "$apk.sha256"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --jq .object.sha)" = "$sha"
+          gh release create "v$version" --verify-tag --prerelease --title "Recall $version · Android preview" --notes-file .github/preview.md "$apk" "$apk.sha256"
