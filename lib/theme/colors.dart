@@ -140,6 +140,8 @@ abstract class AvesColorsData {
 
   Color get navigation => fromHue(140);
 
+  Color get recall => fromHue(184);
+
   Color get privacy => fromHue(344);
 
   Color get thumbnails => fromHue(87);

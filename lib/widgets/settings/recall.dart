@@ -1,3 +1,5 @@
+import 'package:aves/theme/colors.dart';
+import 'package:aves/widgets/settings/common/tile_leading.dart';
 import 'dart:ui' show FrameTiming;
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/model/source/tag.dart';
@@ -16,7 +18,10 @@ class RecallSection extends SettingsSection {
   @override
   String get key => 'recall';
   @override
-  Widget icon(BuildContext context) => const Icon(Icons.cloud_outlined);
+  Widget icon(BuildContext context) => SettingsTileLeading(
+    icon: Icons.cloud_outlined,
+    color: context.select<AvesColorsData, Color>((v) => v.recall),
+  );
   @override
   String title(BuildContext context) => 'Recall';
   @override
