@@ -152,7 +152,7 @@ class RecallCatalog(private val app: Context) {
         transaction(db) {
             val args = arrayOf(scope)
             if (cursor == 0L) {
-                db.execSQL("INSERT OR IGNORE INTO scans VALUES(?,?,0,0,0)",arrayOf(scope,title))
+                db.execSQL("INSERT OR IGNORE INTO scans VALUES(?,?,0,0,0)",arrayOf<Any>(scope,title))
                 for (table in listOf("items","metadata")) db.delete(table,"scope=? AND staging=1",args)
             }
             for (row in rows) db.execSQL("INSERT OR REPLACE INTO items VALUES(?,?,?,?,?,?,?,?,?,?)",row)
@@ -162,9 +162,9 @@ class RecallCatalog(private val app: Context) {
                     db.delete(table,"scope=? AND staging=0",args)
                     db.execSQL("UPDATE $table SET staging=0 WHERE scope=?",args)
                 }
-                db.execSQL("UPDATE scans SET synced=? WHERE scope=?",arrayOf(System.currentTimeMillis(),scope))
+                db.execSQL("UPDATE scans SET synced=? WHERE scope=?",arrayOf<Any>(System.currentTimeMillis(),scope))
             }
-            db.execSQL("UPDATE scans SET title=?,cursor=?,checked=? WHERE scope=?",arrayOf(title,next,checked,scope))
+            db.execSQL("UPDATE scans SET title=?,cursor=?,checked=? WHERE scope=?",arrayOf<Any>(title,next,checked,scope))
         }
         mapOf("done" to (next == 0L), "checked" to checked)
     }
