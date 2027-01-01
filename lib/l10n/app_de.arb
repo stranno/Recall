@@ -1,6 +1,6 @@
 {
-    "appName": "Aves",
-    "welcomeMessage": "Willkommen bei Aves",
+    "appName": "Recall",
+    "welcomeMessage": "Willkommen bei Recall",
     "welcomeOptional": "Optional",
     "welcomeTermsToggle": "Ich stimme den Bedingungen und Konditionen zu",
     "itemCount": "{count, plural, =1{{count} Element} other{{count} Elemente}}",

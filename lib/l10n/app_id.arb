@@ -1,6 +1,6 @@
 {
-    "appName": "Aves",
-    "welcomeMessage": "Selamat datang di Aves",
+    "appName": "Recall",
+    "welcomeMessage": "Selamat datang di Recall",
     "welcomeOptional": "Opsional",
     "welcomeTermsToggle": "Saya menyetujui syarat dan ketentuan",
     "itemCount": "{count, plural, other{{count} benda}}",
