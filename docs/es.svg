@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="154" height="42" viewBox="0 0 154 42">
+  <rect x="1" y="1" width="152" height="40" rx="20" fill="#103550" stroke="#4ecdc4" stroke-width="1.5"/>
+  <g stroke="#76e7db" fill="none" stroke-width="1.4">
+    <circle cx="23" cy="21" r="9"/>
+    <ellipse cx="23" cy="21" rx="4" ry="9"/>
+    <path d="M14 21h18m98-4 4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="79" y="26" fill="#fff" font-family="Arial, sans-serif" font-weight="bold" font-size="15" text-anchor="middle">Español</text>
+</svg>
