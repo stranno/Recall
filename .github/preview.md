@@ -1,5 +1,7 @@
-First local gallery preview based on Aves Libre 1.15.14. Install alongside Aves on Android 7.0 or newer. Try browsing, metadata, 360° panoramas and video with copies of your files.
+Recall 0.0.2 introduces a persistent release certificate and an in-app updater. Download **recall-universal.apk** below. Android 8 or later is required. Export private vault content before uninstalling 0.0.1. The old disposable certificate cannot be upgraded.
 
-Telegram, Enricher catalogs and automatic backup are planned. This preview uses a temporary signing key. Later builds may require uninstalling Recall, removing private app data. Keep independent backups.
+- Settings → Recall → Updates checks previews or stable releases, with optional launch checks and Android installation confirmation.
+- Settings → Recall → Telegram accepts your own API ID and hash from https://my.telegram.org/apps. Sign in with phone or QR and select sources. A full cloud session is created. Use a test account.
+- Settings → Recall → Local diagnostics samples frame timings for 30 seconds.
 
-[Verified Android build](https://github.com/stranno/Recall/actions/runs/53080889604). Device testing is pending.
+This experimental build keeps local gallery and panorama support. Remote indexing, uploads and automatic backup are pending. Device tests are still needed.

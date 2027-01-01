@@ -6,7 +6,7 @@ Use a clean checkout on Linux with Git, OpenSSL, Java 21, the Android SDK (API 3
 bash scripts/recall_preview.sh
 ```
 
-The script selects the Libre manifest and lockfile in the working tree, fetches the pinned Flutter 3.50.2 submodule and generates translations. It signs the universal release APK with a disposable key. The script checks the signature and package name and writes the APK, package details and SHA-256 checksum to dist/. Keep private media out of preview builds. Stable upgrades require a persistent signing key before wider testing.
+The script selects the Libre manifest and lockfile in the working tree, fetches the pinned Flutter 3.50.2 submodule and generates translations. It signs the universal release APK with a disposable key. The script checks the signature and package name and writes the APK, package details and SHA-256 checksum to dist/. Keep private media out of preview builds. Install only the release APK for persistent upgrades.
 
 ## Device checklist
 
@@ -18,3 +18,14 @@ The script selects the Libre manifest and lockfile in the working tree, fetches 
 - Use expendable files for edits. Never attach personal metadata to public issues.
 
 Upstream revision: [28d88f3](https://github.com/deckerst/aves/commit/28d88f3889140c6b49779f8166a4e1e128deca67). The Android namespace and Dart imports retain their upstream names. The installable Libre application ID is recall.app.
+
+## Signed releases from 0.0.2
+
+1. Verify the trusted main run and download its Recall-preview artifact. Verify the artifact digest, APK checksum, package name and version. Keep the release keystore and its password file in separate private storage outside Git.
+2. Use Android build-tools 35 or newer. Sign the extracted Recall-preview.apk with the pinned key. Use apksigner sign with --alignment-preserved true --v1-signing-enabled false --v4-signing-enabled false --ks KEYSTORE --ks-key-alias recall --ks-pass file:PASSWORD_FILE --out SIGNED_APK INPUT_APK. Run apksigner verify --print-certs on the output and compare the SHA-256 certificate to PIN in scripts/recall_release.py.
+3. Run python3 scripts/recall_release.py prepare INPUT_APK SIGNED_APK RUN_ID VERSION VERSION_CODE with Python 3.11+. This records the public signing block and ZIP directory after the unchanged APK payload. Only the exact CI artifact can be used to reproduce the signed bytes. Never commit signing keys or passwords.
+4. Push a lightweight vVERSION tag at the successful build commit, then commit the reviewed .github/preview.json and .github/preview.md to main. The release job checks the run, tag, digest, Android signer, version and package and publishes a preview with recall-update.json. Promote the same assets to stable only after device testing.
+
+## Connected smoke tests
+
+Use a test account. Check QR rotation, phone login and 2FA, relaunch after airplane mode, save a topic, reopen the source picker, sign out, then verify the session has ended in Telegram Devices. Confirm the local gallery works with no account. Check both channels, deny and grant installer permission, and verify an in-place upgrade retains sources on the next signed build.

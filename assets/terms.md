@@ -1,25 +1,19 @@
-## Terms of Service
+## Recall
 
-“Aves Gallery” is an open-source gallery and metadata explorer app allowing you to access and manage your local photos and videos.
+Recall is an independent Android gallery derived from Aves Libre by Thibault Deckers and contributors. Use only material you are authorized to access. The app comes without warranty. Keep separate backups of your originals.
 
-The app is designed for legal, authorized and acceptable purposes.
+## Privacy
 
-## Disclaimer
+Recall reads the media you permit Android to share with it. The gallery can edit or delete those files. Optional map services may contact their providers. With permission the gallery can inspect installed apps for album display. The local timing sampler retains counts in memory. This Libre build does not use Firebase Crashlytics.
 
-The app is released “as-is”, without any warranty, responsibility or liability. Use of the app is at your own risk.
+## Optional Telegram connection
 
-## Privacy Policy
+This unofficial client uses the Telegram API. Signing in grants a full Telegram cloud session. TDLib can receive chat data beyond selected sources. This build saves source choices locally and does not upload photos or index remote history. The app stores API credentials, the database key and source IDs in private preferences excluded from Android backup. The encrypted TDLib database and its files live in private no-backup storage. Sign out in Recall or revoke the session in Telegram under Devices. Clear app data to remove local preferences after safely exporting any vault contents.
 
-The app does not collect any personal data. We never have access to your photos and videos. This also means that we cannot get them back for you if you delete them without backing them up.
+## Updates
 
-__Optionally, with your consent, the app accesses the inventory of installed apps__ to improve album display.
-
-__Optionally, with your consent, the app collects anonymous error and diagnostic data__ to improve the app quality. We use Firebase Crashlytics, and the anonymous data are stored on their servers. Please note that those are anonymous data, there is absolutely nothing personal about those data.
+Manual checks and optional launch checks contact GitHub. Downloads use GitHub release assets. Android requires your approval to install an update.
 
 ## Contact
 
-Developer: Thibault Deckers
-
-Email: [gallery.aves@gmail.com](mailto:gallery.aves@gmail.com)
-
-Website: [https://github.com/deckerst/aves](https://github.com/deckerst/aves)
+[Recall issues](https://github.com/stranno/Recall/issues) are public. Do not post personal media, access codes or credentials.

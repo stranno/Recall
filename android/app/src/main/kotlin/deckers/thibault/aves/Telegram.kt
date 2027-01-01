@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Adapted from stranno/Recall 55d93109b8889782f23892fd8f8cbc15751f9747.
+// Adapted from stranno/Replay 55d93109b8889782f23892fd8f8cbc15751f9747.
 package deckers.thibault.aves
 
 import android.content.Context
@@ -19,7 +19,6 @@ import java.security.SecureRandom
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
-import java.util.concurrent.CopyOnWriteArrayList
 
 /** Adapted from stranno/Relay f4c01051cb7d1b2ecb43da2fdaeaf1d9bb583a73. Recall owns a separate app-private TDLib instance. */
 object Telegram {

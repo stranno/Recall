@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Adapted from stranno/Recall 55d93109b8889782f23892fd8f8cbc15751f9747.
+// Adapted from stranno/Replay 55d93109b8889782f23892fd8f8cbc15751f9747.
 package deckers.thibault.aves
 
 import android.app.Activity
@@ -30,17 +30,22 @@ class RecallUpdater(private val activity: Activity) {
     private data class Update(val code:Int, val version:String, val commit:String, val url:String, val sha:String, val size:Long)
     private fun alive() = !activity.isFinishing && !activity.isDestroyed
     fun autoCheck() { if (prefs.getBoolean("automatic", false)) check(false) }
+    private fun tr(en: String, es: String) =
+        if (activity.resources.configuration.locales[0].language == "es") es else en
     fun menu() {
         val stable = prefs.getBoolean("stable", false)
         val automatic = prefs.getBoolean("automatic", false)
-        AlertDialog.Builder(activity).setTitle("Recall / updates\n${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-            .setItems(arrayOf("Check now (${if(stable) "stable" else "preview"})", "Channel: ${if(stable) "stable" else "preview"} — switch", "Check on launch: ${if(automatic) "on" else "off"} — toggle")) { _, which ->
+        val channel = if(stable) tr("stable","estable") else tr("preview","pruebas")
+        val enabled = if(automatic) tr("on","sí") else tr("off","no")
+        AlertDialog.Builder(activity).setTitle("Recall ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            .setItems(arrayOf(tr("Check now", "Comprobar ahora"), tr("Change channel", "Cambiar canal")+" · "+channel,
+                tr("Check on launch", "Comprobar al iniciar")+" · "+enabled)) { _, which ->
                 when(which) {
                     0 -> check(true)
                     1 -> { prefs.edit().putBoolean("stable", !stable).apply(); menu() }
                     2 -> { prefs.edit().putBoolean("automatic", !automatic).apply(); menu() }
                 }
-            }.setNegativeButton("Close", null).show()
+            }.setNegativeButton(tr("Close","Cerrar"), null).show()
     }
     private fun message(title:String, text:String) { if(alive()) AlertDialog.Builder(activity).setTitle(title).setMessage(text).setPositiveButton("OK",null).show() }
     private fun connect(url:String):HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -72,7 +77,8 @@ class RecallUpdater(private val activity: Activity) {
         val api="https://api.github.com/repos/$repo"
         val endpoint=if(stable) "releases/latest" else "releases?per_page=1"
         val release=try {json("$api/$endpoint")} catch(e:HttpStatus) {
-            if(e.code==404)return null else throw e
+            if(e.code==404) return null
+            throw e
 
         }
         require(!release.optBoolean("draft") && (!stable || !release.optBoolean("prerelease")))
@@ -92,23 +98,23 @@ class RecallUpdater(private val activity: Activity) {
         return Update(code,meta.getString("versionName"),meta.optString("commit").take(8),"$base/$name",sha,size)
     }
     fun check(manual:Boolean) {
-        if(busy){if(manual)message("Updates","Already working…");return}
+        if(busy){if(manual)message(tr("Updates","Actualizaciones"),"Already working…");return}
         busy=true;val stable=prefs.getBoolean("stable",false)
         worker.execute {
             val result=runCatching{findUpdate(stable)}
             activity.runOnUiThread {
                 busy=false;if(!alive())return@runOnUiThread
                 result.onSuccess{update->
-                    if(update==null){if(manual)message("Updates","No newer build available.")}
-                    else AlertDialog.Builder(activity).setTitle("New Recall build").setMessage("Installed: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\nAvailable: ${update.version} (${update.code})\nCommit: ${update.commit}\nDownload: ${update.size/1_000_000} MB").setNegativeButton("Later",null).setPositiveButton("Download & install"){_,_->download(update)}.show()
-                }.onFailure{if(manual)message("Update check failed",it.message?:"Unknown error")}
+                    if(update==null){if(manual)message(tr("Updates","Actualizaciones"),tr("No newer build available.","No hay versiones nuevas."))}
+                    else AlertDialog.Builder(activity).setTitle(tr("New Recall build","Nueva versión de Recall")).setMessage("Installed: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\nAvailable: ${update.version} (${update.code})\nCommit: ${update.commit}\nDownload: ${update.size/1_000_000} MB").setNegativeButton(tr("Later","Más tarde"),null).setPositiveButton(tr("Download & install","Descargar e instalar")){_,_->download(update)}.show()
+                }.onFailure{if(manual)message(tr("Update check failed","No se pudo consultar la versión"),it.message?:"Unknown error")}
             }
         }
     }
     private fun download(update:Update) {
         if(busy||!alive())return;busy=true
         val dir=File(activity.cacheDir,"updates").apply{mkdirs()};val target=File(dir,"recall-update.apk");val part=File(dir,"recall-pending.apk")
-        progress=ProgressDialog(activity).apply{setTitle("Recall update");setMessage("Downloading and verifying…");setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);max=100;setCancelable(false);show()}
+        progress=ProgressDialog(activity).apply{setTitle(tr("Recall update","Actualización de Recall"));setMessage(tr("Downloading and verifying…","Descargando y verificando…"));setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);max=100;setCancelable(false);show()}
         worker.execute {
             val result=runCatching {
                 target.delete();part.delete();require(dir.usableSpace>update.size+10_000_000L){"Not enough free storage"}
@@ -124,7 +130,7 @@ class RecallUpdater(private val activity: Activity) {
                 } finally{c.disconnect()}
                 verifyApk(part,update.code);check(part.renameTo(target)){"Could not finalize APK"};target
             }
-            part.delete();activity.runOnUiThread{busy=false;progress?.dismiss();progress=null;if(!alive())return@runOnUiThread;result.onSuccess{install(it)}.onFailure{message("Update failed",it.message?:"Unknown error")}}
+            part.delete();activity.runOnUiThread{busy=false;progress?.dismiss();progress=null;if(!alive())return@runOnUiThread;result.onSuccess{install(it)}.onFailure{message(tr("Update failed","Error de actualización"),it.message?:"Unknown error")}}
         }
     }
     @Suppress("DEPRECATION")
@@ -148,6 +154,6 @@ class RecallUpdater(private val activity: Activity) {
             activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         }catch(e:Exception){message("Installation unavailable",e.message?:"Use the Android package installer")}
     }
-    fun permissionResult(){val file=pending?:return;pending=null;if(activity.packageManager.canRequestPackageInstalls())install(file) else message("Updates","Installation permission denied; try again from Updates.")}
+    fun permissionResult(){val file=pending?:return;pending=null;if(activity.packageManager.canRequestPackageInstalls())install(file) else message(tr("Updates","Actualizaciones"),"Installation permission denied; try again from Updates.")}
     fun close(){worker.shutdownNow();progress?.dismiss();progress=null}
 }

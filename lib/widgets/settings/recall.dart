@@ -1,3 +1,7 @@
+import 'dart:ui' show FrameTiming;
+import 'package:aves/model/source/collection_source.dart';
+import 'package:aves/model/source/tag.dart';
+import 'package:provider/provider.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -16,7 +20,7 @@ class RecallSection extends SettingsSection {
   @override
   String title(BuildContext context) => 'Recall';
   @override
-  Future<List<SettingsTile>> tiles(BuildContext context) async => [_RecallTile(false), _RecallTile(true)];
+  Future<List<SettingsTile>> tiles(BuildContext context) async => [_RecallTile(false), _RecallTile(true), _DiagnosticsTile()];
 }
 
 class _RecallTile extends SettingsTile {
@@ -261,5 +265,56 @@ class _SourceState extends State<_Sources> {
           }));
       })),
     ]),
+  );
+}
+
+// A short, opt-in measurement. No frame history or media identifiers leave memory.
+class _DiagnosticsTile extends SettingsTile {
+  static int frames = 0, slow = 0;
+  static Timer? stop;
+  static void measure(List<FrameTiming> timings) {
+    for (final timing in timings) {
+      frames++;
+      if (timing.buildDuration.inMicroseconds > 16667 || timing.rasterDuration.inMicroseconds > 16667) slow++;
+    }
+  }
+
+  static void start() {
+    if (stop != null) return;
+    frames = slow = 0;
+    WidgetsBinding.instance.addTimingsCallback(measure);
+    stop = Timer(const Duration(seconds: 30), () {
+      WidgetsBinding.instance.removeTimingsCallback(measure);
+      stop = null;
+    });
+  }
+
+  @override
+  List<String> get settingKeys => [];
+  @override
+  String title(BuildContext context) => _label(context, 'Local diagnostics', 'Diagnóstico local');
+  @override
+  Widget build(BuildContext context) => ListTile(
+    title: Text(title(context)), leading: const Icon(Icons.speed),
+    onTap: () {
+      final entries = context.read<CollectionSource>().allEntries;
+      final pending = entries.where(TagMixin.catalogEntriesTest).length;
+      final cache = PaintingBinding.instance.imageCache;
+      String t(String en, String es) => _label(context, en, es);
+      showDialog<void>(context: context, builder: (context) => AlertDialog(
+        title: Text(title(context)),
+        content: Text([
+          "${t('Catalog pending', 'Por catalogar')}  $pending / ${entries.length}",
+          "${t('Image cache', 'Caché de imágenes')}  ${cache.currentSizeBytes ~/ 1048576} MiB",
+          "${t('Frames over 16.7 ms (build or raster)', 'Fotogramas de más de 16,7 ms (UI o rasterizado)')}  $slow / $frames",
+          '',
+          t('Start sampling, scroll for 30 seconds, then reopen this panel.', 'Inicia la medición, desplázate durante 30 segundos y vuelve a este panel.'),
+        ].join('\n')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
+          TextButton(onPressed: stop != null ? null : () { start(); Navigator.pop(context); }, child: Text(t('Measure', 'Medir'))),
+        ],
+      ));
+    },
   );
 }
