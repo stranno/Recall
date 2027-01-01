@@ -10,3 +10,4 @@
 # referenced from: com.google.crypto.tink
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**
+-keep class org.drinkless.tdlib.** { *; }

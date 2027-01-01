@@ -1,0 +1,9 @@
+Recall is distributed under GPL-3.0-only. See LICENSE.
+The Aves foundation (v1.15.14) is copyright (c) 2020 Thibault Deckers
+and retains its original BSD 3-Clause terms in LICENSE-AVES.
+Telegram and update integration adapted from stranno/Replay
+55d93109b8889782f23892fd8f8cbc15751f9747 and stranno/Relay
+f4c01051cb7d1b2ecb43da2fdaeaf1d9bb583a73.
+TDLib is distributed under the Boost Software License 1.0.
+ZXing is distributed under Apache License 2.0.
+Third-party components retain their respective licenses.

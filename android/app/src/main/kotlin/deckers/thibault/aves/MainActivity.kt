@@ -80,6 +80,17 @@ import java.util.concurrent.ConcurrentHashMap
 
 // `FlutterFragmentActivity` because of local auth plugin
 open class MainActivity : FlutterFragmentActivity() {
+    private val recall by lazy { RecallBridge(this) }
+
+    override fun onResume() {
+        super.onResume()
+        recall.resume()
+    }
+
+    override fun onPause() {
+        Telegram.activityPaused()
+        super.onPause()
+    }
     private val defaultScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private lateinit var mediaStoreChangeStreamHandler: MediaStoreChangeStreamHandler
@@ -132,6 +143,8 @@ open class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
 
         val messenger = flutterEngine.dartExecutor
+        MethodChannel(messenger, "recall.app/settings").setMethodCallHandler(recall)
+        recall.updater.autoCheck()
 
         // notification: platform -> dart
         analysisStreamHandler = AnalysisStreamHandler().apply {
@@ -231,6 +244,7 @@ open class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        recall.close()
         Log.i(LOG_TAG, "onDestroy")
         mediaSessionHandler.dispose()
         mediaStoreChangeStreamHandler.dispose()
@@ -344,6 +358,7 @@ open class MainActivity : FlutterFragmentActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == 718) recall.updater.permissionResult()
         Log.i(LOG_TAG, "onActivityResult requestCode=$requestCode resultCode=$resultCode data=$data")
         logExtras(data, "onActivityResult")
         super.onActivityResult(requestCode, resultCode, data)

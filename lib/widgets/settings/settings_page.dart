@@ -1,3 +1,4 @@
+import 'package:aves/widgets/settings/recall.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/widgets/common/extensions/media_query.dart';
@@ -21,6 +22,7 @@ class SettingsPage extends StatelessWidget {
   static const routeName = '/settings';
 
   static final List<SettingsSection> sections = [
+    RecallSection(),
     NavigationSection(),
     ThumbnailsSection(),
     ViewerSection(),

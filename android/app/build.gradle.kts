@@ -62,7 +62,7 @@ android {
 
     defaultConfig {
         applicationId = packageName
-        minSdk = flutter.minSdkVersion
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -221,6 +221,8 @@ repositories {
 }
 
 dependencies {
+    implementation("io.github.tdlib-android:core:0.1.4")
+    implementation("com.google.zxing:core:3.5.3")
     // cf https://developer.android.com/studio/write/java8-support#library-desugaring
     coreLibraryDesugaring(libs.android.desugarJdkLibs)
 
