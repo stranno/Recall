@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 git submodule update --init --depth 1 .flutter
+git -C .flutter fetch --depth 1 origin tag 3.50.2
+test "$(git -C .flutter rev-parse HEAD)" = "$(git -C .flutter rev-parse 3.50.2^{commit})"
 export PATH="$PWD/.flutter/bin:$PATH"
 cp flavors/pubspec_libre.yaml pubspec.yaml
 cp flavors/pubspec_libre.lock pubspec.lock
