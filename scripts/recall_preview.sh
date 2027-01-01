@@ -25,4 +25,6 @@ tools=$(find "$ANDROID_SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | s
 "$tools/apksigner" verify --print-certs Recall-preview.apk
 "$tools/aapt" dump badging Recall-preview.apk > badging.txt
 grep "^package: name='recall.app'" badging.txt
+grep -Fx "application-label-es:'Recall'" badging.txt
+if grep "^application-label" badging.txt | grep -v ":'Recall'$"; then exit 1; fi
 sha256sum Recall-preview.apk > SHA256SUMS
