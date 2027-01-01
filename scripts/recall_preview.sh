@@ -8,6 +8,12 @@ cp flavors/pubspec_libre.yaml pubspec.yaml
 cp flavors/pubspec_libre.lock pubspec.lock
 flutter pub get --enforce-lockfile
 flutter gen-l10n
+flutter test --no-pub test/recall_settings_test.dart
+if [[ -n "${RECALL_API_ID:-}" && -n "${RECALL_API_HASH:-}" ]]; then
+  echo 'Telegram mode: bundled'
+else
+  echo 'Telegram mode: manual'
+fi
 export ANDROID_NDK="$ANDROID_SDK_ROOT/ndk/28.2.13676358"
 export ANDROID_NDK_HOME="$ANDROID_NDK" ANDROID_NDK_ROOT="$ANDROID_NDK"
 export AVES_GOOGLE_API_KEY=NONE

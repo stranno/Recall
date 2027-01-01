@@ -51,7 +51,7 @@ class RecallBridge(private val activity: Activity) : MethodChannel.MethodCallHan
             lastLink = link
         }
         val state = when(auth) {
-            null, is TdApi.AuthorizationStateClosed -> if (Telegram.hasClient()) "wait" else "setup"
+            null, is TdApi.AuthorizationStateClosed -> if (Telegram.hasClient()) "wait" else if (BuildConfig.TELEGRAM_API_ID > 0) "offline" else "setup"
             is TdApi.AuthorizationStateWaitPhoneNumber -> "phone"
             is TdApi.AuthorizationStateWaitOtherDeviceConfirmation -> "qr"
             is TdApi.AuthorizationStateWaitCode -> "code"
@@ -92,6 +92,12 @@ class RecallBridge(private val activity: Activity) : MethodChannel.MethodCallHan
         val account = Telegram.accountId
         val key = "sources-$account"
         when (call.method) {
+            "open" -> {
+                Telegram.restoreStored(app)
+                if (!Telegram.hasClient() && BuildConfig.TELEGRAM_API_ID > 0) {
+                    Telegram.start(app, BuildConfig.TELEGRAM_API_ID, BuildConfig.TELEGRAM_API_HASH)
+                }
+            }
             "status" -> return status()
             "setup" -> Telegram.start(app, text.toInt(), call.argument<String>("hash")!!)
             "phone" -> Telegram.authorize(TdApi.SetAuthenticationPhoneNumber(text,null))

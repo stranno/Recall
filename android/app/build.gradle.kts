@@ -10,6 +10,12 @@ plugins {
 }
 
 val packageName = "deckers.thibault.aves"
+val recallId = providers.environmentVariable("RECALL_API_ID").orElse("").get().trim()
+val recallHash = providers.environmentVariable("RECALL_API_HASH").orElse("").get().trim()
+require((recallId.isEmpty() && recallHash.isEmpty()) ||
+    ((recallId.toIntOrNull() ?: 0) > 0 && recallHash.matches(Regex("[a-fA-F0-9]{32}")))) {
+    "Both Telegram application credentials must be valid or both omitted"
+}
 
 // Keys
 
@@ -62,6 +68,8 @@ android {
 
     defaultConfig {
         applicationId = packageName
+        buildConfigField("int", "TELEGRAM_API_ID", (recallId.toIntOrNull() ?: 0).toString())
+        buildConfigField("String", "TELEGRAM_API_HASH", "\"$recallHash\"")
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

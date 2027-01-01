@@ -79,6 +79,10 @@ object Telegram {
     fun restoreStored(context:Context) {
         if (native != null) return
         val prefs=context.getSharedPreferences("session",Context.MODE_PRIVATE)
+        if (prefs.getBoolean("bundled", false) && BuildConfig.TELEGRAM_API_ID > 0) {
+            start(context, BuildConfig.TELEGRAM_API_ID, BuildConfig.TELEGRAM_API_HASH)
+            return
+        }
         val id=prefs.getInt("apiId",0)
         val hash=prefs.getString("apiHash","").orEmpty()
         if(id>0 && hash.matches(Regex("[0-9a-fA-F]{32}"))) start(context,id,hash)
@@ -87,7 +91,11 @@ object Telegram {
         if(native!=null)return
         require(id>0&&hash.matches(Regex("[0-9a-fA-F]{32}"))){"Valid Telegram API ID and hash required"}
         val app=context.applicationContext;val prefs=app.getSharedPreferences("session",Context.MODE_PRIVATE)
-        prefs.edit().putInt("apiId",id).putString("apiHash",hash).apply()
+        if (id == BuildConfig.TELEGRAM_API_ID && hash == BuildConfig.TELEGRAM_API_HASH) {
+            prefs.edit().remove("apiId").remove("apiHash").putBoolean("bundled",true).apply()
+        } else {
+            prefs.edit().remove("bundled").putInt("apiId",id).putString("apiHash",hash).apply()
+        }
         val key=prefs.getString("dbKey",null)?.let{Base64.decode(it,Base64.NO_WRAP)}?:ByteArray(32).also{SecureRandom().nextBytes(it);check(prefs.edit().putString("dbKey",Base64.encodeToString(it,Base64.NO_WRAP)).commit())}
         val dir=File(app.noBackupFilesDir,"tdlib").apply{mkdirs()};val files=File(dir,"files").apply{mkdirs()}
         Client.execute(TdApi.SetLogVerbosityLevel(0));auth=null;authError=null;connectionState=null;watchNetwork(app)
@@ -98,7 +106,7 @@ object Telegram {
                 if(auth !is TdApi.AuthorizationStateReady)accountId=0
                 else{networkHandler.post{refreshNetwork(false)};send(TdApi.GetMe()){me->if(me is TdApi.User&&isReady()){accountId=me.id}}}
                 if(auth is TdApi.AuthorizationStateClosed) {
-                    prefs.edit().remove("apiId").remove("apiHash").apply()
+                    prefs.edit().remove("bundled").remove("apiId").remove("apiHash").apply()
                     connectivity?.let { cm -> networkCallback?.let { cb -> runCatching { cm.unregisterNetworkCallback(cb) } } }
                     networkCallback=null
                     lastNetworkClient=null

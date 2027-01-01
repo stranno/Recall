@@ -6,7 +6,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:aves/widgets/settings/settings_definition.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 const _bridge = MethodChannel('recall.app/settings');
@@ -62,7 +62,7 @@ class _TelegramState extends State<_TelegramPage> {
   @override
   void initState() {
     super.initState();
-    refresh();
+    refresh('open');
     timer = Timer.periodic(const Duration(seconds: 1), (_) => refresh());
   }
 
@@ -74,6 +74,8 @@ class _TelegramState extends State<_TelegramPage> {
     super.dispose();
   }
 
+  static const labelsForInput = {'setup', 'phone', 'code', 'email', 'emailCode', 'password'};
+
   Future<void> refresh([String method = 'status']) async {
     final passive = method == 'status';
     if (busy || (passive && polling)) return;
@@ -83,7 +85,10 @@ class _TelegramState extends State<_TelegramPage> {
       setState(() { busy = true; failure = null; });
     }
     try {
-      final next = await _bridge.invokeMapMethod(method, {'text': method == 'password' ? field.text : field.text.trim(), 'hash': hash.text.trim()});
+      final next = await _bridge.invokeMapMethod(method, {
+        if (labelsForInput.contains(method)) 'text': method == 'password' ? field.text : field.text.trim(),
+        if (method == 'setup') 'hash': hash.text.trim(),
+      }).timeout(const Duration(seconds: 15));
       if (!mounted || next == null || (passive && busy)) return;
       if (next['state'] != state['state'] || !passive) {
         field.clear();
@@ -93,8 +98,9 @@ class _TelegramState extends State<_TelegramPage> {
           next['error'] != state['error'] || next['state'] == 'qr') {
         setState(() => state = next);
       }
-    } on PlatformException catch (e) {
-      if (mounted) setState(() => failure = e.message);
+    } catch (e) {
+      if (mounted) setState(() => failure = e is PlatformException && e.message != null
+          ? e.message : t('Connection unavailable. Try again.', 'Conexión no disponible. Reinténtalo.'));
     } finally {
       if (passive) {
         polling = false;
@@ -126,6 +132,11 @@ class _TelegramState extends State<_TelegramPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Telegram')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
+        if (step == 'phone') ...[
+          Text(t('Recall uses the Telegram API and opens a full cloud session. On this phone, sign in with your number. For QR, scan with Telegram on a second device.',
+              'Recall usa la API de Telegram y abre una sesión completa. En este móvil, accede con tu número. Para usar el QR, escanéalo desde Telegram en otro dispositivo.')),
+          const SizedBox(height: 12),
+        ],
         if (step == 'setup') ...[
           Text(t('Optional connection through the Telegram API. This gives Recall a full cloud session. Register your own application at my.telegram.org/apps. Credentials stay on this device.',
               'Conexión opcional mediante la API de Telegram. Recall obtiene una sesión completa en la nube. Registra tu aplicación en my.telegram.org/apps. Las credenciales se guardan en este dispositivo.')),
@@ -138,7 +149,7 @@ class _TelegramState extends State<_TelegramPage> {
             decoration: InputDecoration(labelText: labels[step])),
           if (step == 'setup') TextField(controller: hash, obscureText: true, autocorrect: false,
             enableSuggestions: false, decoration: const InputDecoration(labelText: 'API hash')),
-          action(t('Continue', 'Continuar'), step),
+          action(step == 'phone' ? t('Sign in by phone', 'Acceder por teléfono') : t('Continue', 'Continuar'), step),
           if (step == 'phone') action(t('Sign in with QR', 'Acceder mediante QR'), 'qr'),
         ],
         if (step == 'qr') ...[
@@ -156,7 +167,9 @@ class _TelegramState extends State<_TelegramPage> {
         if (step == 'unsupported') Text(t('Register in the official Telegram app first.', 'Regístrate primero en la aplicación oficial de Telegram.')),
         if (busy || step == 'wait') const LinearProgressIndicator(),
         if (failure != null || state['error'] != null) Text(failure ?? state['error'].toString(), style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        if (step != 'setup' && state.isNotEmpty) action(step == 'ready' ? t('Sign out', 'Cerrar sesión') : t('Cancel', 'Cancelar'), 'logout'),
+        if (failure != null && state.isEmpty) action(t('Retry', 'Reintentar'), 'open'),
+        if (step == 'offline') action(t('Connect Telegram', 'Conectar Telegram'), 'open'),
+        if (step != 'setup' && step != 'offline' && state.isNotEmpty) action(step == 'ready' ? t('Sign out', 'Cerrar sesión') : t('Cancel', 'Cancelar'), 'logout'),
       ]),
     );
   }
