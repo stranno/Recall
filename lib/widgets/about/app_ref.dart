@@ -8,8 +8,8 @@ import 'package:aves/widgets/common/identity/aves_logo.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AppReference extends StatelessWidget {
-  static const avesGithub = 'https://github.com/deckerst/aves';
-  static const avesFaq = '$avesGithub/wiki/FAQ';
+  static const avesGithub = 'https://github.com/stranno/Recall';
+  static const avesFaq = 'https://github.com/deckerst/aves/wiki/FAQ';
 
   const new({super.key});
 
