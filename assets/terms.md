@@ -8,7 +8,7 @@ Recall reads the media you permit Android to share with it. The gallery can edit
 
 ## Optional Telegram connection
 
-This unofficial client uses the Telegram API. Signing in grants a full Telegram cloud session. TDLib can receive chat data beyond selected sources. This build saves source choices locally and does not upload photos or index remote history. The app stores API credentials, the database key and source IDs in private preferences excluded from Android backup. The encrypted TDLib database and its files live in private no-backup storage. Sign out in Recall or revoke the session in Telegram under Devices. Clear app data to remove local preferences after safely exporting any vault contents.
+This unofficial client uses the Telegram API. Signing in grants a full Telegram cloud session. TDLib can receive chat data beyond selected sources. This build saves source choices locally and does not upload photos or index remote history. Bundled application credentials are recoverable from the APK. Manually entered API credentials, the database key and source IDs are stored in private preferences excluded from Android backup. The encrypted TDLib database and its files live in private no-backup storage. Sign out in Recall or revoke the session in Telegram under Devices. Clear app data to remove local preferences after safely exporting any vault contents.
 
 ## Updates
 

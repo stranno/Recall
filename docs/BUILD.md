@@ -29,3 +29,9 @@ Upstream revision: [28d88f3](https://github.com/deckerst/aves/commit/28d88f38891
 ## Connected smoke tests
 
 Use a test account. Check QR rotation, phone login and 2FA, relaunch after airplane mode, save a topic, reopen the source picker, sign out, then verify the session has ended in Telegram Devices. Confirm the local gallery works with no account. Check both channels, deny and grant installer permission, and verify an in-place upgrade retains sources on the next signed build.
+
+## Telegram application credentials
+
+For direct phone and QR login, set the Recall repository Actions secrets `RECALL_API_ID` and `RECALL_API_HASH` before starting a trusted main build. Register the application at https://my.telegram.org/apps. Never paste credentials into issues, source files, command arguments or build logs. Anyone with the APK can recover bundled application credentials. These identify the client. Never bundle a personal Telegram session.
+
+Pull requests use manual setup. Both values must be valid together. Trusted main builds require the pair. With both omitted, local development builds show the manual credentials form. The widget tests exercise both modes using a mock native channel. Confirm the build log reports the intended Telegram mode before signing.

@@ -19,6 +19,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Check Telegram release configuration
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          APP_ID: ${{ secrets.RECALL_API_ID }}
+          APP_HASH: ${{ secrets.RECALL_API_HASH }}
+        run: |
+          [[ "$APP_ID" =~ ^[0-9]+$ && "$APP_HASH" =~ ^[0-9a-fA-F]{32}$ ]] || { echo "::error::Check RECALL_API_ID and RECALL_API_HASH"; exit 1; }
       - name: Build and test Recall
         env:
           RECALL_API_ID: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.RECALL_API_ID || '' }}
